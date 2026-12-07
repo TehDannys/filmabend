@@ -1,11 +1,11 @@
 {
-  "name": "Filmabend – Schnelle Filmauswahl",
+  "name": "Filmabend: Schnelle Filmauswahl",
   "short_name": "Filmabend",
   "description": "Kuratierte Film- und Serienauswahl für entspannte Abende zu zweit.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#111216",
-  "theme_color": "#111216",
+  "background_color": "#0c1317",
+  "theme_color": "#0c1317",
   "lang": "de",
   "icons": [
     {

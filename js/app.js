@@ -40,9 +40,13 @@ import {
   renderQuickChips,
   renderQuickResultCards,
   renderRecommenderOptions,
+  renderShortlistThumbs,
   renderVerdictOptions,
   renderVerdictPreview
 } from "./ui.js";
+
+const ICON_SUN = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.5v2.3M12 19.2v2.3M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+const ICON_MOON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.8A8.2 8.2 0 1 1 9.2 3.8a6.6 6.6 0 0 0 11 11Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const state = {
   data: { version: 1, items: [] },
@@ -67,11 +71,12 @@ const state = {
 };
 
 const els = {
+  masthead: document.getElementById("masthead"),
   themeToggleBtn: document.getElementById("theme-toggle-btn"),
   themeColorMeta: document.getElementById("theme-color-meta"),
   syncBtn: document.getElementById("sync-btn"),
   addBtn: document.getElementById("add-btn"),
-  tabBtns: Array.from(document.querySelectorAll(".tab-btn")),
+  tabBtns: Array.from(document.querySelectorAll(".tab-link")),
   countOpen: document.getElementById("count-open"),
   countIdeas: document.getElementById("count-ideas"),
   countWatched: document.getElementById("count-watched"),
@@ -83,6 +88,7 @@ const els = {
   quickBtn: document.getElementById("quick-btn"),
   randomBtn: document.getElementById("random-btn"),
   shortlistBar: document.getElementById("shortlist-bar"),
+  shortlistThumbs: document.getElementById("shortlist-thumbs"),
   shortlistCount: document.getElementById("shortlist-count"),
   shortlistOpenBtn: document.getElementById("shortlist-open-btn"),
   shortlistClearBtn: document.getElementById("shortlist-clear-btn"),
@@ -108,7 +114,6 @@ const els = {
 
   editDialog: document.getElementById("edit-dialog"),
   editForm: document.getElementById("edit-form"),
-  editDialogEyebrow: document.getElementById("edit-dialog-eyebrow"),
   editDialogTitle: document.getElementById("edit-dialog-title"),
   editId: document.getElementById("edit-id"),
   editTitle: document.getElementById("edit-title"),
@@ -179,9 +184,15 @@ function showToast(message) {
 function applyTheme(theme) {
   const next = theme === "light" ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", next);
-  els.themeToggleBtn.textContent = next === "light" ? "☀️" : "🌙";
-  els.themeColorMeta.setAttribute("content", next === "light" ? "#f6f4ef" : "#111216");
+  els.themeToggleBtn.innerHTML = next === "light" ? ICON_MOON : ICON_SUN;
+  els.themeToggleBtn.title = next === "light" ? "Dunkles Design aktivieren" : "Helles Design aktivieren";
+  els.themeColorMeta.setAttribute("content", next === "light" ? "#f7f8f7" : "#0c1317");
   saveTheme(next);
+}
+
+function updateMastheadScroll() {
+  if (!els.masthead) return;
+  els.masthead.classList.toggle("is-scrolled", window.scrollY > 4);
 }
 
 function getFilteredSortedItems() {
@@ -196,6 +207,11 @@ function hasActiveFilters() {
     state.filters.recommender !== "all" ||
     state.filters.search.trim() !== ""
   );
+}
+
+function getShortlistItems() {
+  const byId = new Map(state.data.items.map((i) => [i.id, i]));
+  return state.shortlist.map((id) => byId.get(id)).filter((i) => i && !i.watched);
 }
 
 function renderAll() {
@@ -219,29 +235,27 @@ function renderAll() {
     state.filters.recommender
   );
 
-  els.shortlistBar.hidden = state.shortlist.length === 0;
-  els.shortlistCount.textContent = String(state.shortlist.length);
+  const shortlistItems = getShortlistItems();
+  els.shortlistBar.hidden = shortlistItems.length === 0;
+  els.shortlistCount.textContent = String(shortlistItems.length);
+  renderShortlistThumbs(els.shortlistThumbs, shortlistItems);
+
   els.ideasInfoBanner.hidden = state.filters.tab !== "ideas";
   els.watchedProfileBanner.hidden = state.filters.tab !== "watched";
 
   const visible = getFilteredSortedItems();
   renderCardsGrid(els.cardsGrid, visible, state.filters.tab, state.shortlist);
 
-  const label = visible.length === 1 ? "1 Vorschlag" : `${visible.length} Vorschläge`;
+  const label = visible.length === 1 ? "1 Titel" : `${visible.length} Titel`;
   els.resultsSummary.textContent = label;
   els.resetFiltersBtn.hidden = !hasActiveFilters();
   els.randomBtn.disabled = visible.length === 0;
 }
 
-function getShortlistItems() {
-  const byId = new Map(state.data.items.map((i) => [i.id, i]));
-  return state.shortlist.map((id) => byId.get(id)).filter((i) => i && !i.watched);
-}
-
 function renderShortlistDialog() {
   const items = getShortlistItems();
   if (items.length === 0) {
-    els.shortlistDialogBody.innerHTML = `<div class="empty-state"><h3>Shortlist leer</h3><p>Merkt euch auf der Startseite einfach 2–3 spannende Filme mit 📌 Merken.</p></div>`;
+    els.shortlistDialogBody.innerHTML = `<div class="empty-state"><h3>Shortlist leer</h3><p>Merkt euch im Programm einfach 2 bis 3 spannende Filme für heute Abend.</p></div>`;
     els.shortlistRandomBtn.disabled = true;
     return;
   }
@@ -302,10 +316,10 @@ async function exportTasteProfile() {
   if (navigator.clipboard && window.isSecureContext) {
     try {
       await navigator.clipboard.writeText(text);
-      showToast("Geschmacksprofil in die Zwischenablage kopiert!");
+      showToast("Geschmacksprofil in die Zwischenablage kopiert.");
       return;
     } catch {
-      // fall through to dialog fallback
+      // Fallback-Dialog öffnen
     }
   }
   els.profileDialog.showModal();
@@ -330,7 +344,7 @@ function togglePin(id) {
       state.shortlist
     );
   }
-  showToast(pinned ? "Für heute gemerkt 📌" : "Von Shortlist entfernt.");
+  showToast(pinned ? "Für heute gemerkt." : "Von Shortlist entfernt.");
 }
 
 async function saveAndRender(toastMsg) {
@@ -340,7 +354,7 @@ async function saveAndRender(toastMsg) {
     if (toastMsg) showToast(toastMsg);
   } catch (err) {
     renderAll();
-    showToast(err.message || "Speichern fehlgeschlagen");
+    showToast(err.message || "Speichern fehlgeschlagen.");
   }
 }
 
@@ -378,8 +392,7 @@ function openRateDialog(id) {
 function openEditDialog(id = null) {
   const item = id ? state.data.items.find((i) => i.id === id) : null;
   if (item) {
-    els.editDialogEyebrow.textContent = "Eintrag bearbeiten";
-    els.editDialogTitle.textContent = item.title;
+    els.editDialogTitle.textContent = `${item.title} bearbeiten`;
     els.editId.value = item.id;
     els.editTitle.value = item.title || "";
     els.editOriginalTitle.value = item.originalTitle || "";
@@ -399,8 +412,7 @@ function openEditDialog(id = null) {
     els.editPosterUrl.value = item.posterUrl || "";
     els.editDeleteBtn.hidden = false;
   } else {
-    els.editDialogEyebrow.textContent = "Neuer Eintrag";
-    els.editDialogTitle.textContent = "Film oder Serie hinzufügen";
+    els.editDialogTitle.textContent = "Neuen Titel hinzufügen";
     els.editForm.reset();
     els.editId.value = "";
     els.editType.value = "film";
@@ -416,8 +428,8 @@ function openEditDialog(id = null) {
 function openSyncDialog() {
   const modeText =
     state.mode === "local-server"
-      ? "<strong>Aktiv: Lokaler WLAN-Server</strong> — Änderungen werden direkt in <code>data/movies.json</code> auf deinem Mac gespeichert."
-      : "<strong>Aktiv: Browser-Speicher</strong> — Änderungen sind lokal auf diesem Gerät gespeichert. Für Abgleich zwischen Geräten nutzt ihr Export/Import oder GitHub-Sync.";
+      ? "<strong>Aktiv: Lokaler WLAN-Server.</strong> Änderungen werden direkt in <code>data/movies.json</code> auf deinem Mac gespeichert."
+      : "<strong>Aktiv: Browser-Speicher.</strong> Änderungen sind lokal auf diesem Gerät gespeichert. Für den Abgleich zwischen Geräten nutzt ihr Backup Export/Import oder GitHub-Sync.";
   els.storageStatusBox.innerHTML = modeText;
 
   const cfg = loadGithubConfig();
@@ -430,6 +442,8 @@ function openSyncDialog() {
 }
 
 function bindEvents() {
+  window.addEventListener("scroll", updateMastheadScroll, { passive: true });
+
   els.themeToggleBtn.addEventListener("click", () => {
     const current = document.documentElement.getAttribute("data-theme") || "dark";
     applyTheme(current === "dark" ? "light" : "dark");
@@ -482,11 +496,11 @@ function bindEvents() {
         els.profileExportText.select();
         document.execCommand("copy");
       }
-      showToast("Geschmacksprofil kopiert!");
+      showToast("Geschmacksprofil kopiert.");
     } catch {
       els.profileExportText.focus();
       els.profileExportText.select();
-      showToast("Text markiert – einfach manuell kopieren.");
+      showToast("Text markiert, einfach manuell kopieren.");
     }
   });
 
@@ -596,10 +610,10 @@ function bindEvents() {
       togglePin(id);
     } else if (action === "promote") {
       state.data.items = promoteIdeaToPersonal(state.data.items, id);
-      await saveAndRender("In eure persönliche „Offen“-Liste übernommen!");
+      await saveAndRender("In eure persönliche Offen-Liste übernommen.");
     } else if (action === "unwatch") {
       state.data.items = unmarkWatched(state.data.items, id);
-      await saveAndRender("Wieder auf „Offen“ gesetzt.");
+      await saveAndRender("Wieder auf Offen gesetzt.");
     }
   });
 
@@ -615,7 +629,7 @@ function bindEvents() {
   els.verdictBalanceOptions.addEventListener("change", (e) => {
     const radio = e.target.closest('input[name="jointBalance"]');
     if (!radio) return;
-    for (const label of els.verdictBalanceOptions.querySelectorAll(".balance-pill")) {
+    for (const label of els.verdictBalanceOptions.querySelectorAll(".balance-option")) {
       label.classList.toggle("is-selected", label.contains(radio));
     }
   });
@@ -631,7 +645,7 @@ function bindEvents() {
       jointNote: els.rateNoteInput.value
     });
     els.rateDialog.close();
-    await saveAndRender("Gemeinsames Urteil gespeichert ♥");
+    await saveAndRender("Gemeinsames Urteil gespeichert.");
   });
 
   els.editRuntimeMinutes.addEventListener("input", () => {
@@ -777,6 +791,7 @@ function bindEvents() {
 
 async function init() {
   applyTheme(loadTheme());
+  updateMastheadScroll();
   bindEvents();
   const { data, mode } = await loadInitialData();
   state.data = data;

@@ -1,4 +1,4 @@
-// DOM-Rendering für Karten, Filter-Chips und Dialoge.
+// DOM-Rendering für das Filmabend-Programm, Filter und Dialoge.
 
 import {
   FIT_LEVELS,
@@ -33,7 +33,8 @@ function formatDateDe(iso) {
 export function renderQuickChips(container, activeMood) {
   container.innerHTML = QUICK_FILTER_CHIPS.map((chip) => {
     const active = chip.id === activeMood ? "is-active" : "";
-    return `<button type="button" class="chip-btn ${active}" data-mood-chip="${escapeHtml(chip.id)}">${escapeHtml(chip.label)}</button>`;
+    const shortLabel = chip.id === "kurzweilig" ? "Kurzweilig" : chip.id === "free" ? "Mediathek" : chip.label;
+    return `<button type="button" class="segment-item ${active}" data-mood-chip="${escapeHtml(chip.id)}" aria-pressed="${chip.id === activeMood ? "true" : "false"}">${escapeHtml(shortLabel)}</button>`;
   }).join("");
 }
 
@@ -47,6 +48,18 @@ export function renderRecommenderOptions(selectEl, recommenders, activeValue) {
   selectEl.innerHTML = options.join("");
 }
 
+export function renderShortlistThumbs(container, items) {
+  if (!container) return;
+  const preview = items.slice(0, 4);
+  container.innerHTML = preview
+    .map((item) =>
+      item.posterUrl && item.posterUrl.trim()
+        ? `<img class="shortlist-thumb" src="${escapeHtml(item.posterUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+        : `<span class="shortlist-thumb"></span>`
+    )
+    .join("");
+}
+
 export function renderPosterMarkup(item) {
   const typeLabel = TYPE_LABELS[item.type] || "Film";
   const fallback = `
@@ -58,7 +71,7 @@ export function renderPosterMarkup(item) {
 
   if (item.posterUrl && item.posterUrl.trim()) {
     return `
-      <div class="poster-wrap">
+      <div class="poster-frame">
         <img
           class="poster-img"
           src="${escapeHtml(item.posterUrl)}"
@@ -68,17 +81,11 @@ export function renderPosterMarkup(item) {
           onerror="this.replaceWith(this.nextElementSibling.content.cloneNode(true))"
         >
         <template>${fallback}</template>
-        <span class="type-pill">${escapeHtml(typeLabel)}</span>
       </div>
     `;
   }
 
-  return `
-    <div class="poster-wrap">
-      ${fallback}
-      <span class="type-pill">${escapeHtml(typeLabel)}</span>
-    </div>
-  `;
+  return `<div class="poster-frame">${fallback}</div>`;
 }
 
 const HEART_FULL_PATH =
@@ -103,9 +110,13 @@ export function renderRatingHeartsSvg(rating) {
   return `<span class="heart-meter" aria-label="${escapeHtml(formatRating(value))} von 5">${hearts.join("")}</span>`;
 }
 
+function joinWithDots(parts) {
+  return parts.filter(Boolean).join(`<span class="meta-dot" aria-hidden="true">·</span>`);
+}
+
 export function renderCard(item, { compactForModal = false, shortlistIds = [], inShortlistDialog = false } = {}) {
   const fit = FIT_LEVELS[item.fit] || FIT_LEVELS.medium;
-  const fitClass = `badge-fit-${fit.id}`;
+  const typeLabel = TYPE_LABELS[item.type] || "Film";
   const moods = Array.isArray(item.moodLabels) ? item.moodLabels : [];
   const verdict = item.watched ? getVerdictMeta(item.jointRating) : null;
   const balanceMeta = item.watched ? getBalanceMeta(item.jointBalance) : null;
@@ -120,97 +131,93 @@ export function renderCard(item, { compactForModal = false, shortlistIds = [], i
     item.originalTitle.trim() &&
     item.originalTitle.trim().toLowerCase() !== item.title.trim().toLowerCase();
 
-  const balanceBadgeHtml =
-    balanceMeta && balanceMeta.shortLabel
-      ? `<span class="badge badge-balance">${escapeHtml(balanceMeta.shortLabel)}</span>`
-      : "";
+  const metaParts = [
+    `<span class="meta-runtime">${escapeHtml(item.runtimeLabel || "k. A.")}</span>`,
+    `<span>${escapeHtml(typeLabel)}</span>`,
+    `<span class="meta-fit-${fit.id}">${escapeHtml(fit.label)}</span>`,
+    item.freeSource ? `<span class="meta-free">${escapeHtml(item.freeSource)} (frei)</span>` : "",
+    item.sourceCategory === "external" && !item.watched ? `<span class="meta-idea">Externe Idee</span>` : ""
+  ];
 
   const verdictBlock = item.watched
     ? `
-      <div class="joint-verdict-box">
-        <div class="joint-verdict-top">
-          <span class="joint-verdict-eyebrow">Unser gemeinsames Urteil</span>
-          ${balanceBadgeHtml}
-        </div>
-        <div class="joint-verdict-main">
+      <div class="verdict-section">
+        <div class="verdict-row">
           ${
             verdict
-              ? `${renderRatingHeartsSvg(verdict.rating)} <span class="verdict-score">${escapeHtml(formatRating(verdict.rating))}/5</span> <span class="verdict-label-text">· ${escapeHtml(verdict.label)}</span>`
-              : "Gemeinsam gesehen"
+              ? `${renderRatingHeartsSvg(verdict.rating)}<span class="verdict-score">${escapeHtml(formatRating(verdict.rating))}/5</span>`
+              : `<span class="verdict-score">Gemeinsam gesehen</span>`
           }
+          ${balanceMeta && balanceMeta.shortLabel ? `<span class="verdict-balance-text">${escapeHtml(balanceMeta.shortLabel)}</span>` : ""}
         </div>
-        ${item.jointNote ? `<div class="joint-verdict-note">„${escapeHtml(item.jointNote)}“</div>` : ""}
-        ${item.watchedAt ? `<div class="joint-verdict-note">Geschaut am ${escapeHtml(formatDateDe(item.watchedAt))}</div>` : ""}
+        ${verdict ? `<div class="verdict-caption">${escapeHtml(verdict.label)}</div>` : ""}
+        ${item.jointNote ? `<p class="verdict-quote">„${escapeHtml(item.jointNote)}“</p>` : ""}
+        ${item.watchedAt ? `<div class="verdict-date">Geschaut am ${escapeHtml(formatDateDe(item.watchedAt))}</div>` : ""}
       </div>
     `
     : "";
 
-  const pinButtonHtml =
+  const pinActionHtml =
     !item.watched && !compactForModal
       ? inShortlistDialog
-        ? `<button type="button" class="btn btn-ghost" data-action="pin" data-id="${escapeHtml(item.id)}" aria-pressed="true">✕ Entfernen</button>`
-        : `<button type="button" class="btn btn-secondary btn-pin ${isPinned ? "is-pinned" : ""}" data-action="pin" data-id="${escapeHtml(item.id)}" aria-pressed="${isPinned ? "true" : "false"}">${isPinned ? "📌 Gemerkt" : "📌 Merken"}</button>`
+        ? `<button type="button" class="text-action" data-action="pin" data-id="${escapeHtml(item.id)}" aria-pressed="true">Entfernen</button>`
+        : `<button type="button" class="text-action ${isPinned ? "text-action-active" : ""}" data-action="pin" data-id="${escapeHtml(item.id)}" aria-pressed="${isPinned ? "true" : "false"}">${isPinned ? "Gemerkt" : "Merken"}</button>`
       : "";
 
-  const promoteButtonHtml =
+  const promoteActionHtml =
     !item.watched && !compactForModal && !inShortlistDialog && item.sourceCategory === "external"
-      ? `<button type="button" class="btn btn-secondary" data-action="promote" data-id="${escapeHtml(item.id)}" title="In unsere persönliche Offen-Liste übernehmen">+ Übernehmen</button>`
+      ? `<button type="button" class="text-action text-action-active" data-action="promote" data-id="${escapeHtml(item.id)}" title="In eure persönliche Offen-Liste übernehmen">Übernehmen</button>`
       : "";
 
   const actionsHtml = compactForModal
     ? ""
     : `
-      <div class="card-actions">
-        <a class="btn btn-trailer" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(item.trailerNote || "Deutschen Trailer auf YouTube öffnen")}">
+      <div class="screening-actions">
+        <a class="text-action ${item.watched ? "" : "text-action-accent"}" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(item.trailerNote || "Deutschen Trailer auf YouTube öffnen")}">
           ▶ Trailer (DE)
         </a>
-        ${pinButtonHtml}
-        ${promoteButtonHtml}
+        ${pinActionHtml}
+        ${promoteActionHtml}
         ${
           item.watched
-            ? `<button type="button" class="btn btn-secondary" data-action="rate" data-id="${escapeHtml(item.id)}">✎ Urteil</button>
-               <button type="button" class="btn btn-ghost" data-action="unwatch" data-id="${escapeHtml(item.id)}" title="Zurück in Offen">↺ Offen</button>`
-            : `<button type="button" class="btn btn-primary" data-action="rate" data-id="${escapeHtml(item.id)}">✓ Gesehen</button>`
+            ? `<button type="button" class="text-action text-action-accent" data-action="rate" data-id="${escapeHtml(item.id)}">Urteil ändern</button>
+               <button type="button" class="text-action" data-action="unwatch" data-id="${escapeHtml(item.id)}" title="Zurück in Offen">Wieder offen</button>`
+            : `<button type="button" class="text-action" data-action="rate" data-id="${escapeHtml(item.id)}">Gesehen</button>`
         }
         ${
           inShortlistDialog
             ? ""
-            : `<button type="button" class="icon-btn" data-action="edit" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.title)} bearbeiten" title="Bearbeiten / Entfernen">✎</button>`
+            : `<button type="button" class="text-action" data-action="edit" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.title)} bearbeiten">Bearbeiten</button>`
         }
       </div>
     `;
 
   return `
-    <article class="movie-card" data-id="${escapeHtml(item.id)}" data-fit="${escapeHtml(item.fit)}">
-      <div class="movie-top">
-        ${renderPosterMarkup(item)}
-        <div class="movie-header-info">
-          <h2 class="movie-title">${escapeHtml(item.title)}</h2>
-          ${showOriginal ? `<div class="movie-original">${escapeHtml(item.originalTitle)}</div>` : ""}
-          <div class="movie-meta-line">
-            <span class="runtime-highlight">⏱ ${escapeHtml(item.runtimeLabel || "k. A.")}</span>
-            ${item.year ? `<span>· ${escapeHtml(item.year)}</span>` : ""}
-          </div>
-          <div class="badge-row">
-            <span class="badge ${fitClass}">${escapeHtml(fit.shortLabel)}</span>
-            ${item.sourceCategory === "external" && !item.watched ? `<span class="badge badge-idea">✨ Idee</span>` : ""}
-            ${item.freeSource ? `<span class="badge badge-free">${escapeHtml(item.freeSource)} · Frei</span>` : ""}
-            ${moods.map((m) => `<span class="badge badge-mood">${escapeHtml(m)}</span>`).join("")}
-          </div>
+    <article class="screening-item" data-id="${escapeHtml(item.id)}" data-fit="${escapeHtml(item.fit)}">
+      ${renderPosterMarkup(item)}
+      <div class="screening-body">
+        <div class="screening-title-group">
+          <h2 class="screening-title">
+            ${escapeHtml(item.title)}${item.year ? `<span class="screening-year">${escapeHtml(item.year)}</span>` : ""}
+          </h2>
+          ${showOriginal ? `<div class="screening-original">${escapeHtml(item.originalTitle)}</div>` : ""}
         </div>
+
+        <div class="screening-meta">${joinWithDots(metaParts)}</div>
+
+        ${moods.length > 0 ? `<div class="screening-moods">${escapeHtml(moods.join(", "))}</div>` : ""}
+
+        <p class="screening-summary">${escapeHtml(item.summary || "Keine Beschreibung hinterlegt.")}</p>
+
+        ${item.fitReason && item.fit !== "high" ? `<p class="screening-fit-note">${escapeHtml(item.fitReason)}</p>` : ""}
+
+        <div class="screening-source">
+          Empfohlen von <strong>${escapeHtml(item.recommendedBy || "Selbst notiert")}</strong>${item.recommendationNote ? ` · ${escapeHtml(item.recommendationNote)}` : ""}
+        </div>
+
+        ${verdictBlock}
+        ${actionsHtml}
       </div>
-
-      <p class="movie-summary">${escapeHtml(item.summary || "Keine Beschreibung hinterlegt.")}</p>
-
-      ${item.fitReason && item.fit !== "high" ? `<p class="fit-reason">${escapeHtml(item.fitReason)}</p>` : ""}
-
-      <div class="source-line">
-        <span>Empfohlen von: <strong>${escapeHtml(item.recommendedBy || "Selbst notiert")}</strong></span>
-        ${item.recommendationNote ? `<span>· ${escapeHtml(item.recommendationNote)}</span>` : ""}
-      </div>
-
-      ${verdictBlock}
-      ${actionsHtml}
     </article>
   `;
 }
@@ -224,7 +231,7 @@ export function renderCardsGrid(container, items, tab, shortlistIds = []) {
         ? "Keine externen oder KI-Ideen für diesen Filter."
         : tab === "avoid"
         ? "Keine unpassenden Titel im Filter."
-        : "Keine Treffer für diesen Filter. Probiert einen anderen Stimmungs-Chip oder setzt die Filter zurück.";
+        : "Keine Treffer für diesen Filter. Probiert eine andere Stimmung oder setzt die Filter zurück.";
     container.innerHTML = `
       <div class="empty-state">
         <h3>Hier ist gerade nichts</h3>
@@ -241,7 +248,7 @@ export function renderQuickResultCards(container, items, shortlistIds = []) {
     container.innerHTML = `
       <div class="empty-state">
         <h3>Kein Treffer</h3>
-        <p>Für diese Kombination gibt es gerade nichts – probiert „Egal“ bei der Zeit oder „Überrascht mich“.</p>
+        <p>Für diese Kombination gibt es gerade nichts. Probiert „Egal“ bei der Zeit oder „Überrascht mich“.</p>
       </div>
     `;
     return;
@@ -255,20 +262,23 @@ export function renderQuickResultCards(container, items, shortlistIds = []) {
         item.trailerUrl && item.trailerUrl.trim()
           ? item.trailerUrl.trim()
           : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${item.title} Trailer Deutsch`)}`;
+
+      const metaParts = [
+        `<span class="meta-runtime">${escapeHtml(item.runtimeLabel || "k. A.")}</span>`,
+        `<span class="meta-fit-${fit.id}">${escapeHtml(fit.label)}</span>`,
+        item.freeSource ? `<span class="meta-free">${escapeHtml(item.freeSource)}</span>` : ""
+      ];
+
       return `
-        <article class="quick-mini-card" data-id="${escapeHtml(item.id)}">
+        <article class="quick-mini-item" data-id="${escapeHtml(item.id)}">
           ${renderPosterMarkup(item)}
           <div class="quick-mini-body">
             <h3 class="quick-mini-title">${escapeHtml(item.title)}</h3>
-            <div class="movie-meta-line">
-              <span class="runtime-highlight">⏱ ${escapeHtml(item.runtimeLabel || "k. A.")}</span>
-              <span class="badge badge-fit-${fit.id}">${escapeHtml(fit.shortLabel)}</span>
-              ${item.freeSource ? `<span class="badge badge-free">${escapeHtml(item.freeSource)} · Frei</span>` : ""}
-            </div>
+            <div class="screening-meta">${joinWithDots(metaParts)}</div>
             <p class="quick-mini-summary">${escapeHtml(item.summary || "")}</p>
             <div class="quick-mini-actions">
-              <a class="btn btn-trailer" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">▶ Trailer (DE)</a>
-              <button type="button" class="btn btn-secondary btn-pin ${isPinned ? "is-pinned" : ""}" data-quick-pin="${escapeHtml(item.id)}">${isPinned ? "📌 Gemerkt" : "📌 Merken"}</button>
+              <a class="text-action text-action-accent" href="${escapeHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">▶ Trailer (DE)</a>
+              <button type="button" class="text-action ${isPinned ? "text-action-active" : ""}" data-quick-pin="${escapeHtml(item.id)}">${isPinned ? "Gemerkt" : "Merken"}</button>
             </div>
           </div>
         </article>
@@ -281,7 +291,7 @@ export function renderMoodCheckboxes(container, selectedMoods = []) {
   const selectedSet = new Set(selectedMoods);
   container.innerHTML = MOOD_OPTIONS.map(
     (m) => `
-      <label class="mood-check-pill">
+      <label class="inline-check">
         <input type="checkbox" name="moods" value="${escapeHtml(m.id)}" ${selectedSet.has(m.id) ? "checked" : ""}>
         <span>${escapeHtml(m.label)}</span>
       </label>
@@ -318,7 +328,7 @@ export function renderBalanceOptions(container, selectedBalance = "both") {
   container.innerHTML = JOINT_BALANCE_OPTIONS.map((opt) => {
     const checked = opt.id === activeId;
     return `
-      <label class="balance-pill ${checked ? "is-selected" : ""}">
+      <label class="balance-option ${checked ? "is-selected" : ""}">
         <input type="radio" name="jointBalance" value="${escapeHtml(opt.id)}" ${checked ? "checked" : ""}>
         <span>${escapeHtml(opt.label)}</span>
       </label>

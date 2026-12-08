@@ -1,4 +1,4 @@
-/* Filmabend — Arthouse Cinema Programme Design System */
+/* Filmabend: Arthouse Cinema Programme Design System */
 
 :root {
   /* Nocturnal Ink-Teal Dark Palette */
@@ -100,6 +100,10 @@ a {
 :focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .app-shell {
@@ -219,9 +223,9 @@ a {
   flex-shrink: 0;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 980px) {
   .masthead-inner {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     padding: 0.65rem 1rem 0;
     gap: 0.45rem 0.75rem;
   }
@@ -232,6 +236,34 @@ a {
     margin: 0 -1rem;
     padding: 0 1rem;
     border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 680px) {
+  #quick-btn {
+    display: none;
+  }
+
+  .masthead-actions {
+    gap: 0.15rem;
+  }
+
+  .brand-wordmark {
+    font-size: 1.35rem;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .tab-rail {
+    gap: 0.1rem;
+  }
+
+  .tab-link {
+    padding: 0.55rem 0.5rem;
+    gap: 0.28rem;
   }
 }
 
@@ -377,9 +409,23 @@ a {
   background-color: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
-@media (max-width: 520px) {
-  #quick-btn {
-    padding: 0.45rem 0.78rem;
+.mobile-quick-row {
+  display: none;
+}
+
+@media (max-width: 680px) {
+  .mobile-quick-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .mobile-quick-cta {
+    flex: 1 1 auto;
+  }
+
+  #random-btn {
+    display: none;
   }
 }
 
@@ -410,8 +456,7 @@ a {
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  margin: 0 -0.25rem;
-  padding: 0 0.25rem;
+  max-width: 100%;
 }
 
 .mood-track-wrap::-webkit-scrollbar {
@@ -426,7 +471,7 @@ a {
   background-color: var(--surface);
   border: 1px solid var(--border);
   gap: 2px;
-  max-width: 100%;
+  width: max-content;
 }
 
 .segment-item {
@@ -469,10 +514,12 @@ a {
   flex-wrap: wrap;
   gap: 0.55rem;
   flex: 1 1 360px;
+  min-width: 0;
 }
 
 .field-control {
   min-height: 44px;
+  min-width: 0;
   padding: 0.45rem 0.8rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
@@ -490,6 +537,29 @@ a {
 .field-search {
   flex: 1.4 1 200px;
   min-width: 170px;
+}
+
+@media (max-width: 680px) {
+  .controls-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .field-control {
+    width: 100%;
+  }
+
+  .field-search {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .controls-meta {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 .controls-meta {
@@ -604,14 +674,23 @@ a {
 
 .screening-item {
   display: grid;
-  grid-template-columns: 100px minmax(0, 1fr);
-  gap: 1.15rem;
-  padding: 1.5rem 0;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 0.95rem;
+  padding: 1.35rem 0;
   border-bottom: 1px solid var(--border);
   align-items: start;
+  min-width: 0;
 }
 
-@media (min-width: 540px) {
+@media (min-width: 460px) {
+  .screening-item {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 1.15rem;
+    padding: 1.5rem 0;
+  }
+}
+
+@media (min-width: 560px) {
   .screening-item {
     grid-template-columns: 120px minmax(0, 1fr);
     gap: 1.35rem;
@@ -686,6 +765,7 @@ a {
   font-weight: 600;
   line-height: 1.22;
   letter-spacing: -0.02em;
+  overflow-wrap: break-word;
 }
 
 .screening-year {
@@ -940,7 +1020,7 @@ a {
 .sheet-card {
   display: flex;
   flex-direction: column;
-  max-height: 90dvh;
+  max-height: inherit;
 }
 
 .sheet-header {
@@ -1269,6 +1349,7 @@ a {
 .quick-question .segmented-track {
   flex-wrap: wrap;
   width: fit-content;
+  max-width: 100%;
 }
 
 .quick-toggles {

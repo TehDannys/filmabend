@@ -86,7 +86,9 @@ const els = {
   recommenderFilter: document.getElementById("recommender-filter"),
   searchInput: document.getElementById("search-input"),
   quickBtn: document.getElementById("quick-btn"),
+  quickBtnMobile: document.getElementById("quick-btn-mobile"),
   randomBtn: document.getElementById("random-btn"),
+  randomBtnMobile: document.getElementById("random-btn-mobile"),
   shortlistBar: document.getElementById("shortlist-bar"),
   shortlistThumbs: document.getElementById("shortlist-thumbs"),
   shortlistCount: document.getElementById("shortlist-count"),
@@ -250,6 +252,7 @@ function renderAll() {
   els.resultsSummary.textContent = label;
   els.resetFiltersBtn.hidden = !hasActiveFilters();
   els.randomBtn.disabled = visible.length === 0;
+  if (els.randomBtnMobile) els.randomBtnMobile.disabled = visible.length === 0;
 }
 
 function renderShortlistDialog() {
@@ -452,7 +455,9 @@ function bindEvents() {
   els.addBtn.addEventListener("click", () => openEditDialog(null));
   els.syncBtn.addEventListener("click", openSyncDialog);
   els.quickBtn.addEventListener("click", openQuickDialog);
+  if (els.quickBtnMobile) els.quickBtnMobile.addEventListener("click", openQuickDialog);
   els.randomBtn.addEventListener("click", openRandomSuggestion);
+  if (els.randomBtnMobile) els.randomBtnMobile.addEventListener("click", openRandomSuggestion);
   els.rerollBtn.addEventListener("click", openRandomSuggestion);
   els.shortlistOpenBtn.addEventListener("click", openShortlistDialog);
   els.shortlistClearBtn.addEventListener("click", () => {

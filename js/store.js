@@ -129,6 +129,7 @@ export async function loadInitialData() {
 
     if (needsUpgrade || missingCurated.length > 0) {
       const applyV5Recalibration = (localData.version || 1) < 5 && (staticData.version || 1) >= 5;
+      const applyV6SeenByOne = (localData.version || 1) < 6 && (staticData.version || 1) >= 6;
       const updatedExisting = localData.items.map((item) => {
         if (!needsUpgrade) return item;
         const curated = staticById.get(item.id);
@@ -144,6 +145,10 @@ export async function loadInitialData() {
           upgraded.jointRating = curated.jointRating;
           upgraded.jointBalance = curated.jointBalance || "both";
           upgraded.jointNote = curated.jointNote;
+        }
+        if (applyV6SeenByOne && curated.seenByOne) {
+          upgraded.seenByOne = curated.seenByOne;
+          if (curated.seenByOneNote) upgraded.seenByOneNote = curated.seenByOneNote;
         }
         return upgraded;
       });

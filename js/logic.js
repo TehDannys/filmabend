@@ -45,6 +45,12 @@ export const JOINT_BALANCE_OPTIONS = [
   { id: "hers", label: "Eher für sie", shortLabel: "Eher für sie" }
 ];
 
+export const SEEN_BY_ONE_OPTIONS = [
+  { id: "", label: "Noch von niemandem", shortLabel: "" },
+  { id: "hers", label: "Von ihr schon gesehen", shortLabel: "Von ihr schon gesehen" },
+  { id: "mine", label: "Von mir schon gesehen", shortLabel: "Von mir schon gesehen" }
+];
+
 export const RECOMMENDERS = [
   "Arbeitskollegen",
   "Selbst notiert",
@@ -82,6 +88,11 @@ export function getVerdictMeta(rating) {
 export function getBalanceMeta(balance) {
   const key = balance || "both";
   return JOINT_BALANCE_OPTIONS.find((b) => b.id === key) || JOINT_BALANCE_OPTIONS[0];
+}
+
+export function getSeenByOneMeta(value) {
+  const key = value || "";
+  return SEEN_BY_ONE_OPTIONS.find((opt) => opt.id === key) || SEEN_BY_ONE_OPTIONS[0];
 }
 
 export function getUniqueRecommenders(items) {
@@ -177,6 +188,7 @@ export function filterItems(items, filters = {}) {
         item.summary,
         item.recommendedBy,
         item.recommendationNote,
+        item.seenByOneNote,
         item.freeSource,
         ...(Array.isArray(item.moodLabels) ? item.moodLabels : [])
       ]
@@ -206,6 +218,9 @@ export function sortItems(items, tab = "open") {
   }
 
   copy.sort((a, b) => {
+    const seenA = a.seenByOne ? 1 : 0;
+    const seenB = b.seenByOne ? 1 : 0;
+    if (seenA !== seenB) return seenA - seenB;
     const rankA = FIT_LEVELS[a.fit]?.rank ?? 9;
     const rankB = FIT_LEVELS[b.fit]?.rank ?? 9;
     if (rankA !== rankB) return rankA - rankB;
@@ -255,7 +270,12 @@ export function upsertItem(items, payload) {
         ? Number(payload.runtimeMinutes)
         : null,
       moods: Array.isArray(payload.moods) ? [...new Set(payload.moods)] : prev.moods || [],
-      moodLabels: Array.isArray(payload.moodLabels) ? payload.moodLabels : prev.moodLabels || []
+      moodLabels: Array.isArray(payload.moodLabels) ? payload.moodLabels : prev.moodLabels || [],
+      seenByOne: payload.seenByOne !== undefined ? getSeenByOneMeta(payload.seenByOne).id : prev.seenByOne || "",
+      seenByOneNote:
+        payload.seenByOneNote !== undefined
+          ? String(payload.seenByOneNote || "").trim()
+          : prev.seenByOneNote || ""
     };
     const next = [...items];
     next[existingIdx] = updated;
@@ -288,6 +308,8 @@ export function upsertItem(items, payload) {
     recommendedBy: String(payload.recommendedBy || "").trim() || "Selbst notiert",
     sourceCategory: payload.sourceCategory === "external" ? "external" : "personal",
     recommendationNote: String(payload.recommendationNote || "").trim(),
+    seenByOne: getSeenByOneMeta(payload.seenByOne).id,
+    seenByOneNote: String(payload.seenByOneNote || "").trim(),
     freeSource: String(payload.freeSource || "").trim(),
     trailerUrl: String(payload.trailerUrl || "").trim(),
     trailerNote: String(payload.trailerNote || "").trim(),
@@ -361,6 +383,7 @@ export function validateDataset(data) {
     throw new Error("Ungültiges Datenformat: 'items'-Array fehlt.");
   }
   const validBalances = new Set(JOINT_BALANCE_OPTIONS.map((b) => b.id));
+  const validSeenByOne = new Set(SEEN_BY_ONE_OPTIONS.map((s) => s.id));
   const ids = new Set();
   for (const item of data.items) {
     if (!item || typeof item !== "object") {
@@ -387,6 +410,9 @@ export function validateDataset(data) {
     }
     if (item.jointBalance !== null && item.jointBalance !== undefined && item.jointBalance !== "" && !validBalances.has(item.jointBalance)) {
       throw new Error(`Ungültige Paar-Balance bei ${item.id}: ${item.jointBalance}`);
+    }
+    if (item.seenByOne !== null && item.seenByOne !== undefined && !validSeenByOne.has(item.seenByOne)) {
+      throw new Error(`Ungültiger seenByOne-Wert bei ${item.id}: ${item.seenByOne}`);
     }
   }
   return true;

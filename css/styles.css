@@ -827,6 +827,11 @@ a {
   font-weight: 600;
 }
 
+.meta-seen-one {
+  color: var(--status-medium);
+  font-weight: 500;
+}
+
 .screening-moods {
   font-size: var(--text-sm);
   color: var(--text-muted);
@@ -851,6 +856,15 @@ a {
 
 .screening-item[data-fit="low"] .screening-fit-note {
   border-left-color: var(--status-low);
+}
+
+.screening-seen-note {
+  margin: 0.15rem 0 0;
+  padding-left: 0.7rem;
+  border-left: 2px solid var(--border-strong);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  max-width: 60ch;
 }
 
 .screening-source {

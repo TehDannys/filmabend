@@ -132,6 +132,8 @@ const els = {
   editSourceCategory: document.getElementById("edit-source-category"),
   editRecommendedBy: document.getElementById("edit-recommended-by"),
   editRecNote: document.getElementById("edit-rec-note"),
+  editSeenByOne: document.getElementById("edit-seen-by-one"),
+  editSeenByOneNote: document.getElementById("edit-seen-by-one-note"),
   editTrailerUrl: document.getElementById("edit-trailer-url"),
   editPosterUrl: document.getElementById("edit-poster-url"),
   editDeleteBtn: document.getElementById("edit-delete-btn"),
@@ -363,7 +365,9 @@ async function saveAndRender(toastMsg) {
 
 function openRandomSuggestion() {
   const visible = getFilteredSortedItems();
-  const picked = pickRandomItem(visible, state.lastRandomId);
+  const unseenPool = visible.filter((item) => !item.seenByOne);
+  const pool = unseenPool.length > 0 ? unseenPool : visible;
+  const picked = pickRandomItem(pool, state.lastRandomId);
   if (!picked) {
     showToast("Keine passenden Titel im aktuellen Filter.");
     return;
@@ -411,6 +415,8 @@ function openEditDialog(id = null) {
     els.editSourceCategory.value = item.sourceCategory === "external" ? "external" : "personal";
     els.editRecommendedBy.value = item.recommendedBy || "Selbst notiert";
     els.editRecNote.value = item.recommendationNote || "";
+    els.editSeenByOne.value = item.seenByOne || "";
+    els.editSeenByOneNote.value = item.seenByOneNote || "";
     els.editTrailerUrl.value = item.trailerUrl || "";
     els.editPosterUrl.value = item.posterUrl || "";
     els.editDeleteBtn.hidden = false;
@@ -422,6 +428,8 @@ function openEditDialog(id = null) {
     els.editFit.value = "high";
     els.editSourceCategory.value = state.filters.tab === "ideas" ? "external" : "personal";
     els.editRecommendedBy.value = state.filters.tab === "ideas" ? "KI-Empfehlung" : "Selbst notiert";
+    els.editSeenByOne.value = "";
+    els.editSeenByOneNote.value = "";
     renderMoodCheckboxes(els.editMoodBoxes, ["witzig-clever"]);
     els.editDeleteBtn.hidden = true;
   }
@@ -685,6 +693,8 @@ function bindEvents() {
       sourceCategory: els.editSourceCategory.value,
       recommendedBy: els.editRecommendedBy.value,
       recommendationNote: els.editRecNote.value,
+      seenByOne: els.editSeenByOne.value,
+      seenByOneNote: els.editSeenByOneNote.value,
       trailerUrl: els.editTrailerUrl.value,
       posterUrl: els.editPosterUrl.value
     };

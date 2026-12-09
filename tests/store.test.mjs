@@ -90,7 +90,21 @@ test("filterItems trennt Tabs (inkl. Ideen), Stimmungen, Kurzweilig, Frei (Media
 
   const sortedOpen = sortItems(openItems, "open");
   assert.equal(sortedOpen[0].fit, "high");
+  assert.equal(sortedOpen[0].seenByOne || "", "");
   assert.equal(sortedOpen[sortedOpen.length - 1].fit, "medium");
+
+  // Einzeln bereits gesehene Filme stehen in Offen sauber am Ende (nach allen noch ungesehenen)
+  const firstSeenIdx = sortedOpen.findIndex((i) => Boolean(i.seenByOne));
+  assert.ok(firstSeenIdx > 0);
+  const seenTail = sortedOpen.slice(firstSeenIdx);
+  assert.equal(seenTail.length, 3);
+  assert.ok(seenTail.every((i) => i.seenByOne === "hers"));
+  assert.deepEqual(
+    seenTail.map((i) => i.id).sort(),
+    ["die-verurteilten-1994", "monsieur-claude-und-seine-toechter-2014", "wild-tales-2014"]
+  );
+  const wildTales = seenTail.find((i) => i.id === "wild-tales-2014");
+  assert.ok(wildTales.seenByOneNote.includes("Spanisch"));
 });
 
 test("CRUD, gemeinsame Bewertung und Zufallsvorschlag funktionieren zuverlässig", () => {
@@ -231,6 +245,14 @@ test("Shortlist, Schnell-Entscheid und Geschmacksprofil-Export arbeiten korrekt"
   });
   assert.equal(quickPersonal.total, 18);
   assert.ok(quickPersonal.top.every((i) => i.sourceCategory !== "external"));
+  assert.ok(quickPersonal.top.every((i) => !i.seenByOne));
+
+  assert.throws(() =>
+    validateDataset({
+      version: 6,
+      items: [{ id: "bad-1", title: "Bad", type: "film", fit: "high", seenByOne: "invalid" }]
+    })
+  );
 
   const quickWithIdeas = getQuickDecisionMatches(itemsAfterWatch, {
     time: "any",

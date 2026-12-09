@@ -9,6 +9,7 @@ import {
   TYPE_LABELS,
   formatRating,
   getBalanceMeta,
+  getSeenByOneMeta,
   getVerdictMeta
 } from "./logic.js";
 
@@ -120,6 +121,7 @@ export function renderCard(item, { compactForModal = false, shortlistIds = [], i
   const moods = Array.isArray(item.moodLabels) ? item.moodLabels : [];
   const verdict = item.watched ? getVerdictMeta(item.jointRating) : null;
   const balanceMeta = item.watched ? getBalanceMeta(item.jointBalance) : null;
+  const seenByOneMeta = !item.watched ? getSeenByOneMeta(item.seenByOne) : null;
   const isPinned = shortlistIds.includes(item.id);
   const trailerUrl =
     item.trailerUrl && item.trailerUrl.trim()
@@ -136,7 +138,10 @@ export function renderCard(item, { compactForModal = false, shortlistIds = [], i
     `<span>${escapeHtml(typeLabel)}</span>`,
     `<span class="meta-fit-${fit.id}">${escapeHtml(fit.label)}</span>`,
     item.freeSource ? `<span class="meta-free">${escapeHtml(item.freeSource)} (frei)</span>` : "",
-    item.sourceCategory === "external" && !item.watched ? `<span class="meta-idea">Externe Idee</span>` : ""
+    item.sourceCategory === "external" && !item.watched ? `<span class="meta-idea">Externe Idee</span>` : "",
+    seenByOneMeta && seenByOneMeta.shortLabel
+      ? `<span class="meta-seen-one">${escapeHtml(seenByOneMeta.shortLabel)}</span>`
+      : ""
   ];
 
   const verdictBlock = item.watched
@@ -211,6 +216,8 @@ export function renderCard(item, { compactForModal = false, shortlistIds = [], i
 
         ${item.fitReason && item.fit !== "high" ? `<p class="screening-fit-note">${escapeHtml(item.fitReason)}</p>` : ""}
 
+        ${!item.watched && item.seenByOneNote ? `<p class="screening-seen-note">${escapeHtml(item.seenByOneNote)}</p>` : ""}
+
         <div class="screening-source">
           Empfohlen von <strong>${escapeHtml(item.recommendedBy || "Selbst notiert")}</strong>${item.recommendationNote ? ` · ${escapeHtml(item.recommendationNote)}` : ""}
         </div>
@@ -257,6 +264,7 @@ export function renderQuickResultCards(container, items, shortlistIds = []) {
   container.innerHTML = items
     .map((item) => {
       const fit = FIT_LEVELS[item.fit] || FIT_LEVELS.medium;
+      const seenByOneMeta = getSeenByOneMeta(item.seenByOne);
       const isPinned = shortlistIds.includes(item.id);
       const trailerUrl =
         item.trailerUrl && item.trailerUrl.trim()
@@ -266,7 +274,8 @@ export function renderQuickResultCards(container, items, shortlistIds = []) {
       const metaParts = [
         `<span class="meta-runtime">${escapeHtml(item.runtimeLabel || "k. A.")}</span>`,
         `<span class="meta-fit-${fit.id}">${escapeHtml(fit.label)}</span>`,
-        item.freeSource ? `<span class="meta-free">${escapeHtml(item.freeSource)}</span>` : ""
+        item.freeSource ? `<span class="meta-free">${escapeHtml(item.freeSource)}</span>` : "",
+        seenByOneMeta.shortLabel ? `<span class="meta-seen-one">${escapeHtml(seenByOneMeta.shortLabel)}</span>` : ""
       ];
 
       return `

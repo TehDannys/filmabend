@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "items": [
     {
       "id": "die-unglaubliche-geschichte-der-roseninsel-2020",
@@ -356,6 +356,64 @@
       "trailerUrl": "https://www.youtube.com/watch?v=uTG9Bz9g144",
       "trailerNote": "Deutscher Trailer zu Staffel 1",
       "posterUrl": "./posters/sherlock-2010.jpg",
+      "watched": false,
+      "jointRating": null,
+      "jointNote": "",
+      "watchedAt": null
+    },
+    {
+      "id": "spongebob-schwammkopf-1999",
+      "title": "SpongeBob Schwammkopf",
+      "originalTitle": "SpongeBob SquarePants",
+      "year": 1999,
+      "type": "series",
+      "runtimeMinutes": 11,
+      "runtimeLabel": "Serie · ~11–22 Min./Folge",
+      "moods": [
+        "witzig-clever"
+      ],
+      "moodLabels": [
+        "Witzig & clever",
+        "Kurzweilig"
+      ],
+      "fit": "high",
+      "fitReason": "Perfekt für kurze, entspannte Abende – findet ihr beide richtig witzig.",
+      "summary": "Der überdreht-optimistische gelbe Schwamm SpongeBob erlebt in Bikini Bottom mit seinem besten Freund Patrick, dem mürrischen Nachbarn Thaddäus und der Krossen Krabbe herrlich absurde Alltagsabenteuer. Zeitloser Kult-Humor für kurze Folgen zwischendurch.",
+      "recommendedBy": "Selbst notiert",
+      "recommendationNote": "Finden wir beide witzig",
+      "freeSource": "",
+      "trailerUrl": "https://www.youtube.com/watch?v=GeS2vgSGvZQ",
+      "trailerNote": "Deutscher Serien-Trailer (Nickelodeon)",
+      "posterUrl": "./posters/spongebob-schwammkopf-1999.jpg",
+      "watched": false,
+      "jointRating": null,
+      "jointNote": "",
+      "watchedAt": null
+    },
+    {
+      "id": "tatort-saarbruecken-2020",
+      "title": "Tatort: Saarbrücken",
+      "originalTitle": "Tatort (SR Saarbrücken)",
+      "year": 2020,
+      "type": "series",
+      "runtimeMinutes": 90,
+      "runtimeLabel": "SR-Reihe · ~90 Min./Folge",
+      "moods": [
+        "packend-ernst"
+      ],
+      "moodLabels": [
+        "Packend & ernst",
+        "Krimi"
+      ],
+      "fit": "medium",
+      "fitReason": "Atmosphärische Saarbrücken-Krimis (SR) mit starkem Team – teils aber etwas ernster und mit fortlaufender Vorgeschichte.",
+      "summary": "Die in Saarbrücken gedrehten Tatort-Folgen des Saarländischen Rundfunks rund um das Ermittlerteam Adam Schürk, Leo Hölzer, Esther Baumann und Pia Heinrich verbinden klassische Kriminalfälle in Spielfilmlänge mit intensivem Charakterdrama und Lokalkolorit.",
+      "recommendedBy": "Selbst notiert",
+      "recommendationNote": "Spezifisch die Folgen aus Saarbrücken",
+      "freeSource": "ARD Mediathek",
+      "trailerUrl": "https://www.youtube.com/watch?v=6s0gOqegpOU",
+      "trailerNote": "Deutscher Trailer zum Saarbrücken-Tatort „Das Böse in dir“",
+      "posterUrl": "./posters/tatort-saarbruecken-2020.jpg",
       "watched": false,
       "jointRating": null,
       "jointNote": "",

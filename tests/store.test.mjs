@@ -28,12 +28,12 @@ import { createAppServer } from "../server.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_PATH = path.join(__dirname, "..", "data", "movies.json");
 
-test("data/movies.json ist vollständig, valide und enthält alle 40 kuratierten Titel", async () => {
+test("data/movies.json ist vollständig, valide und enthält alle 42 kuratierten Titel", async () => {
   const raw = await fs.readFile(DATA_PATH, "utf8");
   const data = JSON.parse(raw);
 
   assert.equal(validateDataset(data), true);
-  assert.equal(data.items.length, 40);
+  assert.equal(data.items.length, 42);
 
   for (const item of data.items) {
     assert.ok(item.title && item.title.trim().length > 0, `Titel fehlt bei ${item.id}`);
@@ -49,7 +49,7 @@ test("data/movies.json ist vollständig, valide und enthält alle 40 kuratierten
   }
 
   const counts = computeTabCounts(data.items);
-  assert.equal(counts.open, 19);
+  assert.equal(counts.open, 21);
   assert.equal(counts.ideas, 7);
   assert.equal(counts.avoid, 2);
   assert.equal(counts.watched, 12);
@@ -60,7 +60,7 @@ test("filterItems trennt Tabs (inkl. Ideen), Stimmungen, Kurzweilig, Frei (Media
   const items = data.items;
 
   const openItems = filterItems(items, { tab: "open" });
-  assert.equal(openItems.length, 19);
+  assert.equal(openItems.length, 21);
   assert.ok(!openItems.some((i) => i.fit === "low"));
   assert.ok(!openItems.some((i) => i.sourceCategory === "external"));
 
@@ -69,7 +69,7 @@ test("filterItems trennt Tabs (inkl. Ideen), Stimmungen, Kurzweilig, Frei (Media
   assert.ok(ideaItems.every((i) => i.sourceCategory === "external" && !i.watched));
 
   const promoted = promoteIdeaToPersonal(items, ideaItems[0].id);
-  assert.equal(filterItems(promoted, { tab: "open" }).length, 20);
+  assert.equal(filterItems(promoted, { tab: "open" }).length, 22);
   assert.equal(filterItems(promoted, { tab: "ideas" }).length, 6);
 
   const avoidItems = filterItems(items, { tab: "avoid" });
@@ -77,16 +77,17 @@ test("filterItems trennt Tabs (inkl. Ideen), Stimmungen, Kurzweilig, Frei (Media
   assert.deepEqual(avoidItems.map((i) => i.id).sort(), ["der-schacht-2019", "pans-labyrinth-2006"]);
 
   const freeItems = filterItems(items, { tab: "open", mood: "free" });
-  assert.equal(freeItems.length, 5);
+  assert.equal(freeItems.length, 6);
   assert.ok(freeItems.every((i) => i.freeSource === "ARD Mediathek"));
 
   const shortItems = filterItems(items, { tab: "open", mood: "kurzweilig" });
   assert.ok(shortItems.some((i) => i.id === "die-discounter-2021"));
+  assert.ok(shortItems.some((i) => i.id === "spongebob-schwammkopf-1999"));
   assert.ok(shortItems.some((i) => i.id === "empatia-2017"));
   assert.ok(!shortItems.some((i) => i.id === "die-verurteilten-1994"));
 
   const seriesOnly = filterItems(items, { tab: "open", type: "series" });
-  assert.equal(seriesOnly.length, 2);
+  assert.equal(seriesOnly.length, 4);
 
   const sortedOpen = sortItems(openItems, "open");
   assert.equal(sortedOpen[0].fit, "high");
@@ -201,7 +202,7 @@ test("server.mjs liefert statische Dateien, Health-Check und speichert /api/movi
     const moviesRes = await fetch(`${baseUrl}/api/movies`);
     assert.equal(moviesRes.status, 200);
     const movies = await moviesRes.json();
-    assert.equal(movies.items.length, 40);
+    assert.equal(movies.items.length, 42);
 
     const updated = { version: 1, items: movies.items.slice(0, 2) };
     const putRes = await fetch(`${baseUrl}/api/movies`, {
@@ -243,7 +244,7 @@ test("Shortlist, Schnell-Entscheid und Geschmacksprofil-Export arbeiten korrekt"
     freeOnly: false,
     includeIdeas: false
   });
-  assert.equal(quickPersonal.total, 18);
+  assert.equal(quickPersonal.total, 20);
   assert.ok(quickPersonal.top.every((i) => i.sourceCategory !== "external"));
   assert.ok(quickPersonal.top.every((i) => !i.seenByOne));
 
@@ -260,7 +261,7 @@ test("Shortlist, Schnell-Entscheid und Geschmacksprofil-Export arbeiten korrekt"
     freeOnly: false,
     includeIdeas: true
   });
-  assert.equal(quickWithIdeas.total, 25);
+  assert.equal(quickWithIdeas.total, 27);
 
   const quick1 = getQuickDecisionMatches(itemsAfterWatch, {
     time: "short",
@@ -275,7 +276,7 @@ test("Shortlist, Schnell-Entscheid und Geschmacksprofil-Export arbeiten korrekt"
     vibe: "any",
     freeOnly: true
   });
-  assert.equal(quickFree.total, 5);
+  assert.equal(quickFree.total, 6);
   assert.equal(quickFree.top.length, 3);
 
   const quickNext = getQuickDecisionMatches(data.items, {
@@ -284,7 +285,7 @@ test("Shortlist, Schnell-Entscheid und Geschmacksprofil-Export arbeiten korrekt"
     freeOnly: true,
     excludeIds: quickFree.top.map((i) => i.id)
   });
-  assert.equal(quickNext.top.length, 2);
+  assert.equal(quickNext.top.length, 3);
   assert.notDeepEqual(
     quickNext.top.map((i) => i.id),
     quickFree.top.map((i) => i.id)

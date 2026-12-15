@@ -4,6 +4,7 @@ Eine schlanke, mobile-first Web-App (PWA) für entspannte Film- und Serienabende
 
 ## Features
 - **In 30 Sekunden entscheiden:** 1-Tap-Stimmungsfilter (*Witzig & clever*, *Warmherzig*, *Packend & ernst*, *Kurzweilig*, *Frei / Mediathek*), **⚡ Schnell-Entscheid** (2 Fragen → Top 3) sowie **🎲 Zufallsvorschlag**.
+- **Interaktiver 3D-Raum (Three.js):** Erkundet alle Filme & Serien als schwebende Poster im 3D-Raum – automatisch geordnet nach Stimmung, Inhalt/Themen und Laufzeit, mit Sternbild-Verbindungen zu den ähnlichsten Titeln, Touch- & Desktop-Steuerung und 1-Tap-Kamera-Ansichten.
 - **Merken für heute:** Beim Stöbern 2–3 Favoriten anpinnen (`📌 Merken`), direkt vergleichen oder zwischen ihnen auswürfeln.
 - **Auf euren Geschmack zugeschnitten:** Passungs-Einordnung (*★ Passt super*, *◐ Je nach Stimmung*, *⚠ Passt eher nicht*), Laufzeit auf einen Blick, eigene Kurzbeschreibungen, Empfehlungsgeber & deutsche YouTube-Trailer.
 - **Persönliche Liste vs. Externe Ideen:** Empfehlungen von euch, Freunden und Familie bleiben sauber getrennt im Tab **`Offen`** – externe & KI-Tipps landen separat im Tab **`Ideen`** (mit 1-Klick **`+ Übernehmen`**).

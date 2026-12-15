@@ -24,6 +24,7 @@ import {
   validateDataset
 } from "../js/logic.js";
 import { createAppServer } from "../server.mjs";
+import { computeSpaceLayout } from "../js/space-layout.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_PATH = path.join(__dirname, "..", "data", "movies.json");
@@ -301,5 +302,66 @@ test("Shortlist, Schnell-Entscheid und Geschmacksprofil-Export arbeiten korrekt"
   assert.ok(profile.includes("CODA (2021) – 2,0/5 (Eher für mich)"));
   assert.ok(profile.includes("USA-klischeehaft"));
   assert.ok(profile.includes("Pans Labyrinth"));
+});
+
+test("3D-Raum-Layout berechnet kollisionsfreie, semantisch sinnvolle Positionen & Nachbarn", async () => {
+  const data = JSON.parse(await fs.readFile(DATA_PATH, "utf8"));
+  const layout = computeSpaceLayout(data.items);
+  assert.equal(layout.nodes.length, 42);
+
+  // Determinismus prüfen
+  const layout2 = computeSpaceLayout(data.items);
+  assert.deepEqual(
+    layout.nodes.map((n) => [n.id, n.x, n.y, n.z]),
+    layout2.nodes.map((n) => [n.id, n.x, n.y, n.z])
+  );
+
+  // Keine NaN-Werte & strikter Mindestabstand zwischen je zwei Postern
+  for (let i = 0; i < layout.nodes.length; i += 1) {
+    const a = layout.nodes[i];
+    assert.ok(Number.isFinite(a.x) && Number.isFinite(a.y) && Number.isFinite(a.z));
+    assert.ok(a.neighbors.length >= 4, `Zu wenige Nachbarn bei ${a.id}`);
+    for (let j = i + 1; j < layout.nodes.length; j += 1) {
+      const b = layout.nodes[j];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      assert.ok(dist >= 2.6, `Poster-Überlappung zwischen ${a.id} und ${b.id}: dist=${dist.toFixed(2)}`);
+    }
+  }
+
+  const byId = new Map(layout.nodes.map((n) => [n.id, n]));
+
+  // Semantische Achsen-Plausibilität: SpongeBob (leicht & kurz) vs. Departed (ernst & lang)
+  const spongebob = byId.get("spongebob-schwammkopf-1999");
+  const departed = byId.get("departed-unter-feinden-2006");
+  assert.ok(spongebob.x < 0 && spongebob.z > 0, `SpongeBob erwartet links/vorne: (${spongebob.x}, ${spongebob.z})`);
+  assert.ok(departed.x > 0 && departed.z < 0, `Departed erwartet rechts/hinten: (${departed.x}, ${departed.z})`);
+
+  // Thematische Nachbarschaften: Kletter-Dokus & Wes Anderson
+  const dawnWall = byId.get("the-dawn-wall-2017");
+  assert.ok(
+    dawnWall.neighbors.slice(0, 3).some((nb) => nb.id === "free-solo-2018"),
+    "Free Solo sollte Top-Nachbar von The Dawn Wall sein"
+  );
+
+  const henrySugar = byId.get("ich-sehe-was-was-du-nicht-siehst-2023");
+  assert.ok(
+    henrySugar.neighbors.slice(0, 4).some((nb) => nb.id === "grand-budapest-hotel-2014"),
+    "Grand Budapest Hotel sollte Top-Nachbar von Henry Sugar sein"
+  );
+
+  // Neue benutzerdefinierte Einträge werden automatisch ohne Zusatzfelder platziert
+  const extended = upsertItem(data.items, {
+    title: "Test-Komödie",
+    year: 2025,
+    type: "film",
+    runtimeMinutes: 92,
+    runtimeLabel: "92 Min.",
+    moods: ["witzig-clever"],
+    moodLabels: ["Witzig & clever"],
+    fit: "high",
+    summary: "Eine kurze Testkomödie voller Wortwitz."
+  });
+  const extLayout = computeSpaceLayout(extended);
+  assert.equal(extLayout.nodes.length, 43);
 });
 

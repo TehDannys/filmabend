@@ -16,6 +16,14 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="apple-touch-icon" href="./icons/icon.svg">
   <link rel="stylesheet" href="./css/styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <div class="app-shell">
@@ -47,6 +55,7 @@
         </nav>
 
         <div class="masthead-actions">
+          <button type="button" id="space-btn" class="btn-subtle" title="Filme im interaktiven 3D-Raum erkunden">3D-Raum</button>
           <button type="button" id="quick-btn" class="btn-primary">Schnell-Entscheid</button>
           <button type="button" id="add-btn" class="icon-action" aria-label="Neuen Titel hinzufügen" title="Neuen Titel hinzufügen">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -63,6 +72,7 @@
       <section class="programme-controls" aria-label="Programmfilter">
         <div class="mobile-quick-row">
           <button type="button" id="quick-btn-mobile" class="btn-primary mobile-quick-cta">Schnell-Entscheid</button>
+          <button type="button" id="space-btn-mobile" class="btn-subtle" title="Filme im interaktiven 3D-Raum erkunden">3D-Raum</button>
           <button type="button" id="random-btn-mobile" class="btn-subtle" title="Zufälligen Titel aus der aktuellen Auswahl ziehen">Zufall</button>
         </div>
 
@@ -457,6 +467,62 @@
       </div>
     </div>
   </dialog>
+
+  <!-- Interaktiver 3D-Filmraum (Three.js) -->
+  <section id="space-view" class="space-overlay" hidden aria-label="Interaktiver 3D-Filmraum">
+    <div id="space-canvas-host" class="space-canvas-host"></div>
+    <div id="space-status" class="space-status" hidden></div>
+    <div id="space-tooltip" class="space-tooltip" hidden aria-hidden="true"></div>
+
+    <header class="space-hud-top">
+      <button type="button" id="space-close-btn" class="btn-subtle space-back-btn">← Liste</button>
+
+      <div class="space-layers-wrap">
+        <div class="segmented-track space-layers" id="space-layer-toggles" role="group" aria-label="Ebenen im 3D-Raum">
+          <button type="button" class="segment-item is-active" data-space-layer="open" aria-pressed="true">
+            <span class="layer-dot layer-dot-open" aria-hidden="true"></span>Offen
+          </button>
+          <button type="button" class="segment-item is-active" data-space-layer="ideas" aria-pressed="true">
+            <span class="layer-dot layer-dot-ideas" aria-hidden="true"></span>Ideen
+          </button>
+          <button type="button" class="segment-item is-active" data-space-layer="watched" aria-pressed="true">
+            <span class="layer-dot layer-dot-watched" aria-hidden="true"></span>Gesehen
+          </button>
+          <button type="button" class="segment-item" data-space-layer="avoid" aria-pressed="false">
+            <span class="layer-dot layer-dot-avoid" aria-hidden="true"></span>Eher nicht
+          </button>
+        </div>
+      </div>
+
+      <select id="space-jump-select" class="field-control space-jump-select" aria-label="Titel im 3D-Raum anfliegen">
+        <option value="">Titel anfliegen…</option>
+      </select>
+    </header>
+
+    <aside id="space-inspector" class="space-inspector" hidden aria-label="Filmdetails im 3D-Raum">
+      <div class="space-inspector-header">
+        <h2 id="space-inspector-title" class="sheet-title">Details</h2>
+        <button type="button" id="space-inspector-close" class="icon-action" aria-label="Details schließen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="space-inspector-body" class="space-inspector-body"></div>
+    </aside>
+
+    <footer class="space-hud-bottom">
+      <div class="space-presets-wrap">
+        <div class="segmented-track" id="space-presets" role="group" aria-label="Kamera-Ansichten">
+          <button type="button" class="segment-item is-active" data-space-preset="overview">Übersicht</button>
+          <button type="button" class="segment-item" data-space-preset="witzig">Witzig &amp; leicht</button>
+          <button type="button" class="segment-item" data-space-preset="warmherzig">Warmherzig</button>
+          <button type="button" class="segment-item" data-space-preset="spannung">Spannung</button>
+          <button type="button" class="segment-item" data-space-preset="kurzweilig">Kurzweilig</button>
+        </div>
+      </div>
+      <p class="space-hint space-hint-desktop">Ziehen: Drehen · Rechtsklick / WASD: Bewegen · Scrollen: Zoom · Klick: Details &amp; Ähnliche</p>
+      <p class="space-hint space-hint-mobile">1 Finger: Drehen · 2 Finger: Zoom &amp; Bewegen · Tippen: Details</p>
+    </footer>
+  </section>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 

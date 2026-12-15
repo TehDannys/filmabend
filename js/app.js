@@ -1,13 +1,19 @@
 // Hauptsteuerung für die Filmabend-App.
 
 import {
+  FIT_LEVELS,
   MOOD_OPTIONS,
+  TYPE_LABELS,
   buildTasteProfileText,
   computeTabCounts,
   deleteItem,
   filterItems,
+  formatRating,
+  getBalanceMeta,
   getQuickDecisionMatches,
+  getSeenByOneMeta,
   getUniqueRecommenders,
+  getVerdictMeta,
   markWatched,
   pickRandomItem,
   promoteIdeaToPersonal,
@@ -37,8 +43,10 @@ import {
   renderCard,
   renderCardsGrid,
   renderMoodCheckboxes,
+  renderPosterMarkup,
   renderQuickChips,
   renderQuickResultCards,
+  renderRatingHeartsSvg,
   renderRecommenderOptions,
   renderShortlistThumbs,
   renderVerdictOptions,
@@ -67,8 +75,14 @@ const state = {
     shownIds: []
   },
   lastRandomId: null,
-  ratingTargetId: null
+  ratingTargetId: null,
+  spaceOpen: false,
+  spaceLayers: { open: true, ideas: true, watched: true, avoid: false },
+  spaceActivePreset: "overview"
 };
+
+let spaceController = null;
+let spaceInitPromise = null;
 
 const els = {
   masthead: document.getElementById("masthead"),
@@ -87,6 +101,8 @@ const els = {
   searchInput: document.getElementById("search-input"),
   quickBtn: document.getElementById("quick-btn"),
   quickBtnMobile: document.getElementById("quick-btn-mobile"),
+  spaceBtn: document.getElementById("space-btn"),
+  spaceBtnMobile: document.getElementById("space-btn-mobile"),
   randomBtn: document.getElementById("random-btn"),
   randomBtnMobile: document.getElementById("random-btn-mobile"),
   shortlistBar: document.getElementById("shortlist-bar"),
@@ -171,6 +187,19 @@ const els = {
   profileExportText: document.getElementById("profile-export-text"),
   profileCopyBtn: document.getElementById("profile-copy-btn"),
 
+  spaceView: document.getElementById("space-view"),
+  spaceCanvasHost: document.getElementById("space-canvas-host"),
+  spaceStatus: document.getElementById("space-status"),
+  spaceTooltip: document.getElementById("space-tooltip"),
+  spaceCloseBtn: document.getElementById("space-close-btn"),
+  spaceLayerToggles: document.getElementById("space-layer-toggles"),
+  spaceJumpSelect: document.getElementById("space-jump-select"),
+  spacePresets: document.getElementById("space-presets"),
+  spaceInspector: document.getElementById("space-inspector"),
+  spaceInspectorTitle: document.getElementById("space-inspector-title"),
+  spaceInspectorBody: document.getElementById("space-inspector-body"),
+  spaceInspectorClose: document.getElementById("space-inspector-close"),
+
   toast: document.getElementById("toast")
 };
 
@@ -192,6 +221,7 @@ function applyTheme(theme) {
   els.themeToggleBtn.title = next === "light" ? "Dunkles Design aktivieren" : "Helles Design aktivieren";
   els.themeColorMeta.setAttribute("content", next === "light" ? "#f7f8f7" : "#0c1317");
   saveTheme(next);
+  if (spaceController) spaceController.setTheme(next);
 }
 
 function updateMastheadScroll() {
@@ -255,6 +285,213 @@ function renderAll() {
   els.resetFiltersBtn.hidden = !hasActiveFilters();
   els.randomBtn.disabled = visible.length === 0;
   if (els.randomBtnMobile) els.randomBtnMobile.disabled = visible.length === 0;
+  syncSpaceViewIfActive();
+}
+
+function escapeSpaceHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderSpaceJumpOptions() {
+  if (!els.spaceJumpSelect) return;
+  const sorted = [...state.data.items].sort((a, b) => (a.title || "").localeCompare(b.title || "", "de"));
+  const currentVal = spaceController?.getSelectedId?.() || "";
+  els.spaceJumpSelect.innerHTML = [
+    `<option value="">Titel anfliegen…</option>`,
+    ...sorted.map(
+      (item) =>
+        `<option value="${escapeSpaceHtml(item.id)}" ${item.id === currentVal ? "selected" : ""}>${escapeSpaceHtml(item.title)}</option>`
+    )
+  ].join("");
+}
+
+function renderSpaceInspector(node, neighbors = []) {
+  if (!node || !node.item) {
+    els.spaceInspector.hidden = true;
+    return;
+  }
+  const item = node.item;
+  const fit = FIT_LEVELS[item.fit] || FIT_LEVELS.medium;
+  const typeLabel = TYPE_LABELS[item.type] || "Film";
+  const moods = Array.isArray(item.moodLabels) ? item.moodLabels : [];
+  const verdict = item.watched ? getVerdictMeta(item.jointRating) : null;
+  const balanceMeta = item.watched ? getBalanceMeta(item.jointBalance) : null;
+  const seenMeta = !item.watched ? getSeenByOneMeta(item.seenByOne) : null;
+  const isPinned = state.shortlist.includes(item.id);
+  const trailerUrl =
+    item.trailerUrl && item.trailerUrl.trim()
+      ? item.trailerUrl.trim()
+      : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${item.title} Trailer Deutsch`)}`;
+
+  const metaParts = [
+    `<span class="meta-runtime">${escapeSpaceHtml(item.runtimeLabel || "k. A.")}</span>`,
+    `<span>${escapeSpaceHtml(typeLabel)}</span>`,
+    `<span class="meta-fit-${fit.id}">${escapeSpaceHtml(fit.label)}</span>`,
+    item.freeSource ? `<span class="meta-free">${escapeSpaceHtml(item.freeSource)}</span>` : "",
+    seenMeta && seenMeta.shortLabel ? `<span class="meta-seen-one">${escapeSpaceHtml(seenMeta.shortLabel)}</span>` : ""
+  ]
+    .filter(Boolean)
+    .join(`<span class="meta-dot" aria-hidden="true">·</span>`);
+
+  const verdictHtml = item.watched
+    ? `
+      <div class="verdict-section">
+        <div class="verdict-row">
+          ${verdict ? `${renderRatingHeartsSvg(verdict.rating)}<span class="verdict-score">${escapeSpaceHtml(formatRating(verdict.rating))}/5</span>` : ""}
+          ${balanceMeta && balanceMeta.shortLabel ? `<span class="verdict-balance-text">${escapeSpaceHtml(balanceMeta.shortLabel)}</span>` : ""}
+        </div>
+        ${item.jointNote ? `<p class="verdict-quote">„${escapeSpaceHtml(item.jointNote)}“</p>` : ""}
+      </div>
+    `
+    : "";
+
+  const neighborsHtml =
+    neighbors.length > 0
+      ? `
+        <div class="space-neighbors-block">
+          <h3 class="space-neighbors-title">Ähnliche Titel direkt daneben</h3>
+          <div class="space-neighbor-list">
+            ${neighbors
+              .map(
+                (nb) => `
+                  <button type="button" class="space-neighbor-btn" data-space-fly="${escapeSpaceHtml(nb.id)}">
+                    <span class="space-neighbor-main">
+                      <span class="space-neighbor-name">${escapeSpaceHtml(nb.item.title)}</span>
+                      <span class="space-neighbor-reason">${escapeSpaceHtml(nb.reasons.join(" · "))}</span>
+                    </span>
+                    <span class="space-neighbor-score">${Math.round(nb.score * 100)}%</span>
+                  </button>
+                `
+              )
+              .join("")}
+          </div>
+        </div>
+      `
+      : "";
+
+  els.spaceInspectorTitle.textContent = item.year ? `${item.title} (${item.year})` : item.title;
+  els.spaceInspectorBody.innerHTML = `
+    <div class="space-insp-top">
+      ${renderPosterMarkup(item)}
+      <div class="space-insp-meta">
+        <div class="screening-meta">${metaParts}</div>
+        ${moods.length > 0 ? `<div class="screening-moods">${escapeSpaceHtml(moods.join(", "))}</div>` : ""}
+        <div class="screening-source">Empfohlen von <strong>${escapeSpaceHtml(item.recommendedBy || "Selbst notiert")}</strong></div>
+      </div>
+    </div>
+    <p class="screening-summary">${escapeSpaceHtml(item.summary || "")}</p>
+    ${!item.watched && item.seenByOneNote ? `<p class="screening-seen-note">${escapeSpaceHtml(item.seenByOneNote)}</p>` : ""}
+    ${verdictHtml}
+    <div class="screening-actions">
+      <a class="text-action text-action-accent" href="${escapeSpaceHtml(trailerUrl)}" target="_blank" rel="noopener noreferrer">▶ Trailer (DE)</a>
+      ${
+        !item.watched
+          ? `<button type="button" class="text-action ${isPinned ? "text-action-active" : ""}" data-space-action="pin" data-id="${escapeSpaceHtml(item.id)}">${isPinned ? "Gemerkt" : "Merken"}</button>`
+          : ""
+      }
+      ${
+        !item.watched && item.sourceCategory === "external"
+          ? `<button type="button" class="text-action text-action-active" data-space-action="promote" data-id="${escapeSpaceHtml(item.id)}">Übernehmen</button>`
+          : ""
+      }
+      <button type="button" class="text-action" data-space-action="rate" data-id="${escapeSpaceHtml(item.id)}">${item.watched ? "Urteil ändern" : "Gesehen"}</button>
+    </div>
+    ${neighborsHtml}
+  `;
+  els.spaceInspector.hidden = false;
+  if (els.spaceJumpSelect) els.spaceJumpSelect.value = item.id;
+}
+
+function handleSpaceHover(node, clientX, clientY) {
+  if (!node || !state.spaceOpen) {
+    els.spaceTooltip.hidden = true;
+    return;
+  }
+  const item = node.item;
+  const ratingText = item.watched && item.jointRating ? ` · ♥ ${formatRating(item.jointRating)}/5` : "";
+  els.spaceTooltip.innerHTML = `<strong>${escapeSpaceHtml(item.title)}</strong><span>${escapeSpaceHtml(item.runtimeLabel || "")}${escapeSpaceHtml(ratingText)}</span>`;
+  els.spaceTooltip.hidden = false;
+  const x = Math.min(window.innerWidth - 270, clientX + 14);
+  const y = Math.min(window.innerHeight - 80, clientY + 14);
+  els.spaceTooltip.style.left = `${Math.max(12, x)}px`;
+  els.spaceTooltip.style.top = `${Math.max(12, y)}px`;
+}
+
+function syncSpaceViewIfActive() {
+  renderSpaceJumpOptions();
+  if (!spaceController) return;
+  const prevSelected = spaceController.getSelectedId();
+  spaceController.setItems(state.data.items, state.spaceLayers);
+  if (prevSelected && state.spaceOpen) {
+    const node = spaceController.getNodes().find((n) => n.id === prevSelected);
+    if (node) {
+      renderSpaceInspector(node, spaceController.getVisibleNeighbors(prevSelected));
+    } else {
+      els.spaceInspector.hidden = true;
+    }
+  }
+}
+
+async function ensureSpaceController() {
+  if (spaceController) return spaceController;
+  if (spaceInitPromise) return spaceInitPromise;
+
+  els.spaceStatus.textContent = "Lade 3D-Raum…";
+  els.spaceStatus.hidden = false;
+
+  spaceInitPromise = (async () => {
+    try {
+      const { createMovieSpaceController } = await import("./space-scene.js");
+      const currentTheme = document.documentElement.getAttribute("data-theme") || "dark";
+      const ctrl = createMovieSpaceController({
+        container: els.spaceCanvasHost,
+        theme: currentTheme,
+        onSelect: (node, neighbors) => renderSpaceInspector(node, neighbors),
+        onHover: handleSpaceHover
+      });
+      ctrl.setItems(state.data.items, state.spaceLayers);
+      spaceController = ctrl;
+      els.spaceStatus.hidden = true;
+      return ctrl;
+    } catch (err) {
+      els.spaceStatus.textContent =
+        err?.message || "Der 3D-Raum konnte nicht geladen werden (WebGL oder Internetverbindung prüfen).";
+      els.spaceStatus.hidden = false;
+      spaceInitPromise = null;
+      return null;
+    }
+  })();
+
+  return spaceInitPromise;
+}
+
+async function openSpaceView() {
+  state.spaceOpen = true;
+  els.spaceView.hidden = false;
+  document.body.classList.add("space-open");
+  renderSpaceJumpOptions();
+  const ctrl = await ensureSpaceController();
+  if (ctrl && state.spaceOpen) {
+    ctrl.setLayers(state.spaceLayers);
+    ctrl.resume();
+  }
+}
+
+function closeSpaceView() {
+  state.spaceOpen = false;
+  els.spaceView.hidden = true;
+  els.spaceTooltip.hidden = true;
+  els.spaceInspector.hidden = true;
+  document.body.classList.remove("space-open");
+  if (spaceController) {
+    spaceController.clearSelection();
+    spaceController.pause();
+  }
 }
 
 function renderShortlistDialog() {
@@ -464,6 +701,100 @@ function bindEvents() {
   els.syncBtn.addEventListener("click", openSyncDialog);
   els.quickBtn.addEventListener("click", openQuickDialog);
   if (els.quickBtnMobile) els.quickBtnMobile.addEventListener("click", openQuickDialog);
+  if (els.spaceBtn) els.spaceBtn.addEventListener("click", openSpaceView);
+  if (els.spaceBtnMobile) els.spaceBtnMobile.addEventListener("click", openSpaceView);
+  if (els.spaceCloseBtn) els.spaceCloseBtn.addEventListener("click", closeSpaceView);
+  if (els.spaceInspectorClose) {
+    els.spaceInspectorClose.addEventListener("click", () => {
+      els.spaceInspector.hidden = true;
+      spaceController?.clearSelection();
+    });
+  }
+
+  if (els.spaceLayerToggles) {
+    els.spaceLayerToggles.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-space-layer]");
+      if (!btn) return;
+      const key = btn.dataset.spaceLayer;
+      state.spaceLayers[key] = !state.spaceLayers[key];
+      btn.classList.toggle("is-active", state.spaceLayers[key]);
+      btn.setAttribute("aria-pressed", state.spaceLayers[key] ? "true" : "false");
+      spaceController?.setLayers(state.spaceLayers);
+    });
+  }
+
+  if (els.spacePresets) {
+    els.spacePresets.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-space-preset]");
+      if (!btn) return;
+      const presetId = btn.dataset.spacePreset;
+      state.spaceActivePreset = presetId;
+      for (const b of els.spacePresets.querySelectorAll("[data-space-preset]")) {
+        b.classList.toggle("is-active", b.dataset.spacePreset === presetId);
+      }
+      spaceController?.flyToPreset(presetId);
+    });
+  }
+
+  if (els.spaceJumpSelect) {
+    els.spaceJumpSelect.addEventListener("change", () => {
+      const id = els.spaceJumpSelect.value;
+      if (!id || !spaceController) return;
+      const node = spaceController.flyToNode(id, { select: true });
+      if (node) {
+        // Layer-Button-Status synchronisieren, falls versteckte Ebene aktiviert wurde
+        const layerBtn = els.spaceLayerToggles?.querySelector(`[data-space-layer="${node.category}"]`);
+        if (layerBtn && !state.spaceLayers[node.category]) {
+          state.spaceLayers[node.category] = true;
+          layerBtn.classList.add("is-active");
+          layerBtn.setAttribute("aria-pressed", "true");
+        }
+      }
+    });
+  }
+
+  if (els.spaceInspectorBody) {
+    els.spaceInspectorBody.addEventListener("click", async (e) => {
+      const flyBtn = e.target.closest("[data-space-fly]");
+      if (flyBtn && spaceController) {
+        const targetId = flyBtn.dataset.spaceFly;
+        const node = spaceController.flyToNode(targetId, { select: true });
+        if (node && !state.spaceLayers[node.category]) {
+          state.spaceLayers[node.category] = true;
+          const layerBtn = els.spaceLayerToggles?.querySelector(`[data-space-layer="${node.category}"]`);
+          if (layerBtn) {
+            layerBtn.classList.add("is-active");
+            layerBtn.setAttribute("aria-pressed", "true");
+          }
+        }
+        return;
+      }
+
+      const actionBtn = e.target.closest("[data-space-action]");
+      if (!actionBtn) return;
+      const { spaceAction, id } = actionBtn.dataset;
+      if (spaceAction === "pin") {
+        togglePin(id);
+      } else if (spaceAction === "promote") {
+        state.data.items = promoteIdeaToPersonal(state.data.items, id);
+        await saveAndRender("In eure persönliche Offen-Liste übernommen.");
+      } else if (spaceAction === "rate") {
+        openRateDialog(id);
+      }
+    });
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !state.spaceOpen) return;
+    if (document.querySelector("dialog[open]")) return;
+    if (!els.spaceInspector.hidden) {
+      els.spaceInspector.hidden = true;
+      spaceController?.clearSelection();
+    } else {
+      closeSpaceView();
+    }
+  });
+
   els.randomBtn.addEventListener("click", openRandomSuggestion);
   if (els.randomBtnMobile) els.randomBtnMobile.addEventListener("click", openRandomSuggestion);
   els.rerollBtn.addEventListener("click", openRandomSuggestion);

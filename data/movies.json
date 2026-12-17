@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "items": [
     {
       "id": "die-unglaubliche-geschichte-der-roseninsel-2020",
@@ -326,10 +326,11 @@
       "trailerUrl": "https://www.youtube.com/watch?v=3fg9giQB094",
       "trailerNote": "Deutscher Serientrailer (Staffel 1)",
       "posterUrl": "./posters/die-discounter-2021.jpg",
-      "watched": false,
-      "jointRating": null,
-      "jointNote": "",
-      "watchedAt": null
+      "watched": true,
+      "jointRating": 3,
+      "jointBalance": "both",
+      "jointNote": "Ganz witzig – gute, leichte Unterhaltung (schauen wir aktuell).",
+      "watchedAt": "2026-12-17T14:00:00.000Z"
     },
     {
       "id": "sherlock-2010",
@@ -644,9 +645,39 @@
       "recommendedBy": "Mutter (ARD Mediathek)",
       "recommendationNote": "ARD-Drama (2016) mit Christiane Hörbiger – falls die schwedische Roadtrip-Doku „Eine letzte Reise“ (2024) gemeint war, einfach über ✎ anpassen.",
       "freeSource": "ARD Mediathek",
-      "trailerUrl": "https://www.youtube.com/watch?v=DZhlmICZXIA",
-      "trailerNote": "YouTube-Video zum ARD-Film (2016)",
+      "trailerUrl": "https://www.youtube.com/watch?v=K3gMju4Ciak",
+      "trailerNote": "Interview/Vorschau mit Christiane Hörbiger zum ARD-Film (2016)",
       "posterUrl": "./posters/die-letzte-reise-2016.jpg",
+      "watched": false,
+      "jointRating": null,
+      "jointNote": "",
+      "watchedAt": null
+    },
+    {
+      "id": "all-of-us-strangers-2023",
+      "title": "All of Us Strangers",
+      "originalTitle": "All of Us Strangers",
+      "year": 2023,
+      "type": "film",
+      "runtimeMinutes": 105,
+      "runtimeLabel": "105 Min.",
+      "moods": [
+        "packend-ernst",
+        "warmherzig"
+      ],
+      "moodLabels": [
+        "Nachdenklich",
+        "Ruhig"
+      ],
+      "fit": "medium",
+      "fitReason": "Hochgelobtes, tief berührendes Drama mit starker Besetzung – allerdings sehr ruhig, melancholisch und mit deutlichem Geister-/Fantasy-Element (verstorbene Eltern).",
+      "summary": "Der zurückgezogene Drehbuchautor Adam (Andrew Scott) begegnet in seinem fast leeren Londoner Hochhaus seinem mysteriösen Nachbarn Harry (Paul Mescal). Gleichzeitig besucht er sein altes Elternhaus auf dem Land und trifft dort seine Eltern an, als wären sie seit ihrem Tod vor 30 Jahren nicht gealtert.",
+      "recommendedBy": "Arbeitskollegen",
+      "recommendationNote": "",
+      "freeSource": "",
+      "trailerUrl": "https://www.youtube.com/watch?v=MUlQ25M20HA",
+      "trailerNote": "Offizieller deutscher Trailer (KinoCheck)",
+      "posterUrl": "./posters/all-of-us-strangers-2023.jpg",
       "watched": false,
       "jointRating": null,
       "jointNote": "",

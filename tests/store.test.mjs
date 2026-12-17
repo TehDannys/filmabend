@@ -29,12 +29,12 @@ import { computeSpaceLayout } from "../js/space-layout.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_PATH = path.join(__dirname, "..", "data", "movies.json");
 
-test("data/movies.json ist vollständig, valide und enthält alle 42 kuratierten Titel", async () => {
+test("data/movies.json ist vollständig, valide und enthält alle 43 kuratierten Titel", async () => {
   const raw = await fs.readFile(DATA_PATH, "utf8");
   const data = JSON.parse(raw);
 
   assert.equal(validateDataset(data), true);
-  assert.equal(data.items.length, 42);
+  assert.equal(data.items.length, 43);
 
   for (const item of data.items) {
     assert.ok(item.title && item.title.trim().length > 0, `Titel fehlt bei ${item.id}`);
@@ -53,7 +53,7 @@ test("data/movies.json ist vollständig, valide und enthält alle 42 kuratierten
   assert.equal(counts.open, 21);
   assert.equal(counts.ideas, 7);
   assert.equal(counts.avoid, 2);
-  assert.equal(counts.watched, 12);
+  assert.equal(counts.watched, 13);
 });
 
 test("filterItems trennt Tabs (inkl. Ideen), Stimmungen, Kurzweilig, Frei (Mediathek) und Quellen sauber", async () => {
@@ -82,13 +82,12 @@ test("filterItems trennt Tabs (inkl. Ideen), Stimmungen, Kurzweilig, Frei (Media
   assert.ok(freeItems.every((i) => i.freeSource === "ARD Mediathek"));
 
   const shortItems = filterItems(items, { tab: "open", mood: "kurzweilig" });
-  assert.ok(shortItems.some((i) => i.id === "die-discounter-2021"));
   assert.ok(shortItems.some((i) => i.id === "spongebob-schwammkopf-1999"));
   assert.ok(shortItems.some((i) => i.id === "empatia-2017"));
   assert.ok(!shortItems.some((i) => i.id === "die-verurteilten-1994"));
 
   const seriesOnly = filterItems(items, { tab: "open", type: "series" });
-  assert.equal(seriesOnly.length, 4);
+  assert.equal(seriesOnly.length, 3);
 
   const sortedOpen = sortItems(openItems, "open");
   assert.equal(sortedOpen[0].fit, "high");
@@ -203,7 +202,7 @@ test("server.mjs liefert statische Dateien, Health-Check und speichert /api/movi
     const moviesRes = await fetch(`${baseUrl}/api/movies`);
     assert.equal(moviesRes.status, 200);
     const movies = await moviesRes.json();
-    assert.equal(movies.items.length, 42);
+    assert.equal(movies.items.length, 43);
 
     const updated = { version: 1, items: movies.items.slice(0, 2) };
     const putRes = await fetch(`${baseUrl}/api/movies`, {
@@ -307,7 +306,7 @@ test("Shortlist, Schnell-Entscheid und Geschmacksprofil-Export arbeiten korrekt"
 test("3D-Raum-Layout berechnet kollisionsfreie, semantisch sinnvolle Positionen & Nachbarn", async () => {
   const data = JSON.parse(await fs.readFile(DATA_PATH, "utf8"));
   const layout = computeSpaceLayout(data.items);
-  assert.equal(layout.nodes.length, 42);
+  assert.equal(layout.nodes.length, 43);
 
   // Determinismus prüfen
   const layout2 = computeSpaceLayout(data.items);
@@ -362,6 +361,6 @@ test("3D-Raum-Layout berechnet kollisionsfreie, semantisch sinnvolle Positionen 
     summary: "Eine kurze Testkomödie voller Wortwitz."
   });
   const extLayout = computeSpaceLayout(extended);
-  assert.equal(extLayout.nodes.length, 43);
+  assert.equal(extLayout.nodes.length, 44);
 });
 
